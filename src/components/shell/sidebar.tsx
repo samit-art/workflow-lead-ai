@@ -96,7 +96,7 @@ export function Sidebar() {
             <Icon name="shield" size={12} />
             Local JSON store
           </span>
-          <Link href="/activity" style={{ color: "#8fa2ba", textDecoration: "none" }}>
+          <Link href="/activity" style={{ color: "inherit" }}>
             Audit →
           </Link>
         </div>

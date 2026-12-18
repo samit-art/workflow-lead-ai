@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { Badge, EmptyState, Notice, PageHeader, SkeletonRows, Spinner, priorityTone, sentimentTone } from "@/components/ui/primitives";
+import { Badge, EmptyState, Notice, PageHeader, SkeletonRows, Spinner, TypingDots, priorityTone, sentimentTone } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { apiGet, apiSend } from "@/lib/client";
 import { clockTime, relativeTime, truncate } from "@/lib/format";
@@ -199,9 +199,9 @@ export function InboxWorkspace() {
           { label: "P0 / P1 open", value: String(stats.urgent) },
           { label: "Replies drafted", value: String(stats.replies) },
         ].map((item) => (
-          <div key={item.label} className="card px-3.5 py-3">
+          <div key={item.label} className="card metric-card px-3.5 py-3">
             <div className="kpi-label">{item.label}</div>
-            <div className="text-[19px] font-semibold" style={{ letterSpacing: "-0.02em" }}>{item.value}</div>
+            <div className="metric-value mt-0.5">{item.value}</div>
           </div>
         ))}
       </div>
@@ -245,7 +245,7 @@ export function InboxWorkspace() {
                     className="w-full text-left px-3.5 py-3 border-b"
                     style={{
                       borderColor: "var(--line)",
-                      background: active ? "#f6f7ff" : "transparent",
+                      background: active ? "var(--selected)" : "transparent",
                       boxShadow: active ? "inset 2px 0 0 var(--accent)" : "none",
                       border: "none",
                       borderBottom: "1px solid var(--line)",
@@ -355,6 +355,12 @@ function TicketDetail({
               </div>
             </div>
 
+            {busy ? (
+              <div className="mb-3">
+                <TypingDots label="Gemini is re-running triage…" />
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[
                 { label: "Category", value: ticket.category },
@@ -393,6 +399,20 @@ function TicketDetail({
               <div className="email-preview">{ticket.suggestedReply}</div>
             </div>
           </>
+        ) : busy ? (
+          <div className="mt-4 rounded-[10px] border px-4 py-4" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+            <TypingDots label="Gemini is classifying the message and drafting a reply…" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="rounded-[9px] border px-2.5 py-2" style={{ borderColor: "var(--line)" }}>
+                  <div className="skeleton" style={{ height: 8, width: 40 }} />
+                  <div className="skeleton mt-2" style={{ height: 12, width: "75%" }} />
+                </div>
+              ))}
+            </div>
+            <div className="skeleton mt-3" style={{ height: 10, width: "92%" }} />
+            <div className="skeleton mt-2" style={{ height: 10, width: "64%" }} />
+          </div>
         ) : (
           <div className="mt-4 rounded-[10px] border border-dashed px-4 py-5 text-center" style={{ borderColor: "var(--line-2)" }}>
             <div className="text-[12.5px] font-semibold">Not triaged yet</div>

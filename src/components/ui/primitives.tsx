@@ -44,6 +44,19 @@ export function Spinner({ size = 14 }: { size?: number }) {
   );
 }
 
+export function TypingDots({ label }: { label?: string }) {
+  return (
+    <span className="typing" role="status" aria-live="polite">
+      <span className="typing-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      {label ? <span>{label}</span> : null}
+    </span>
+  );
+}
+
 export function PageHeader({
   eyebrow,
   title,
@@ -69,11 +82,11 @@ export function PageHeader({
 
 export function Notice({ tone = "warn", children }: { tone?: Tone; children: ReactNode }) {
   const palette: Record<string, { bg: string; border: string; color: string }> = {
-    warn: { bg: "var(--warn-soft)", border: "#f0ddba", color: "#8a4d05" },
-    info: { bg: "var(--info-soft)", border: "#d5e0ff", color: "#1e40af" },
-    danger: { bg: "var(--danger-soft)", border: "#f6d3cf", color: "var(--danger)" },
-    ok: { bg: "var(--ok-soft)", border: "#cdeadd", color: "var(--ok)" },
-    accent: { bg: "var(--accent-soft)", border: "#dcdcff", color: "#4338ca" },
+    warn: { bg: "var(--warn-soft)", border: "var(--warn-line)", color: "var(--warn)" },
+    info: { bg: "var(--info-soft)", border: "var(--info-line)", color: "var(--info)" },
+    danger: { bg: "var(--danger-soft)", border: "var(--danger-line)", color: "var(--danger)" },
+    ok: { bg: "var(--ok-soft)", border: "var(--ok-line)", color: "var(--ok)" },
+    accent: { bg: "var(--accent-soft)", border: "var(--accent-line)", color: "var(--accent-ink)" },
     neutral: { bg: "var(--surface-2)", border: "var(--line)", color: "var(--ink-2)" },
   };
   const theme = palette[tone] ?? palette.neutral;
@@ -112,10 +125,10 @@ export function StatCard({
   trend?: Tone;
 }) {
   return (
-    <div className="card p-4">
+    <div className="card stat-card p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="kpi-label">{label}</div>
-        <div className="kpi-icon" style={trend === "accent" ? { background: "var(--accent-soft)", borderColor: "#dcdcff", color: "#4338ca" } : undefined}>
+        <div className="kpi-icon" style={trend === "accent" ? { background: "var(--accent-soft)", borderColor: "var(--accent-line)", color: "var(--accent-ink)" } : undefined}>
           <Icon name={icon} size={15} />
         </div>
       </div>

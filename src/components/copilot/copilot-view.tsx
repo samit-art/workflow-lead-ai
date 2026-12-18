@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { PageHeader, Spinner } from "@/components/ui/primitives";
+import { PageHeader, Spinner, TypingDots } from "@/components/ui/primitives";
 import { apiSend } from "@/lib/client";
 
 type AiInfo = {
@@ -165,7 +165,7 @@ export function CopilotView() {
           >
             <span
               className="flex items-center gap-1.5 text-[12px] font-semibold"
-              style={{ color: live ? "var(--ok)" : "#4338ca" }}
+              style={{ color: live ? "var(--ok)" : "var(--accent-ink)" }}
             >
               {status === null ? <Spinner size={13} /> : <Icon name={live ? "zap" : "robot"} size={14} />}
               {status === null ? "Checking…" : live ? "Gemini live" : "Demo AI"}
@@ -253,9 +253,7 @@ export function CopilotView() {
                 <Icon name="sparkles" size={14} />
               </span>
               <div className="chat-bubble" data-role="assistant">
-                <span className="flex items-center gap-2 text-[12.5px]" style={{ color: "var(--muted)" }}>
-                  <Spinner size={13} /> Reading your workspace…
-                </span>
+                <TypingDots label={live ? "Gemini is reading your workspace…" : "Demo engine is reading your workspace…"} />
               </div>
             </div>
           ) : null}

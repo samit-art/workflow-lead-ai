@@ -102,7 +102,7 @@ export function HomeView() {
           <h1 className="home-title">
             The control room for
             <br />
-            partner and support teams.
+            <span className="home-title-accent">partner and support teams.</span>
           </h1>
           <p className="home-lead">
             FlowPilot AI follows up on leads, keeps the CRM in sync, triages support tickets and turns call transcripts
@@ -156,44 +156,66 @@ export function HomeView() {
           )}
         </div>
 
-        <aside className="home-preview" aria-hidden="true">
-          <div className="home-preview-head">
-            <span className="home-preview-dot" />
-            <span className="home-preview-dot" />
-            <span className="home-preview-dot" />
-            <span className="home-preview-title">Automation control room</span>
+        <aside className="home-flow" aria-label="Workflow preview">
+          <div className="home-flow-head">
+            <span className="home-flow-title">
+              <Icon name="sparkles" size={13} /> Workflow preview
+            </span>
+            <span className="home-flow-live">
+              <i /> Automated
+            </span>
           </div>
-          <div className="home-preview-grid">
-            <div className="home-preview-stat">
-              <span>Leads followed up</span>
-              <strong>4</strong>
+          <div className="home-flow-steps">
+            <div className="home-flow-node" data-step="input">
+              <span className="home-flow-icon">
+                <Icon name="inbox" size={15} />
+              </span>
+              <div className="home-flow-copy">
+                <div className="home-flow-label">Input</div>
+                <div className="home-flow-name">Inbound lead, ticket or call</div>
+                <div className="home-flow-note">Email · form · transcript</div>
+              </div>
+              <span className="home-flow-chip">Raw</span>
             </div>
-            <div className="home-preview-stat">
-              <span>Tickets triaged</span>
-              <strong>5</strong>
+            <div className="home-flow-link" aria-hidden="true">
+              <span />
             </div>
-            <div className="home-preview-stat">
-              <span>Hours saved</span>
-              <strong>3.1</strong>
+            <div className="home-flow-node" data-step="ai">
+              <span className="home-flow-icon">
+                <Icon name="sparkles" size={15} />
+              </span>
+              <div className="home-flow-copy">
+                <div className="home-flow-label">Gemini AI</div>
+                <div className="home-flow-name">Extract · classify · draft</div>
+                <div className="home-flow-note">Structured fields and a ready reply</div>
+              </div>
+              <span className="home-flow-chip" data-tone="ai">Reasoning</span>
+            </div>
+            <div className="home-flow-link" aria-hidden="true">
+              <span />
+            </div>
+            <div className="home-flow-node" data-step="crm">
+              <span className="home-flow-icon">
+                <Icon name="database" size={15} />
+              </span>
+              <div className="home-flow-copy">
+                <div className="home-flow-label">Automated CRM / Reply</div>
+                <div className="home-flow-name">CRM updated, follow-up queued</div>
+                <div className="home-flow-note">Reply drafted and routed to the audit log</div>
+              </div>
+              <span className="home-flow-chip" data-tone="ok">Done</span>
             </div>
           </div>
-          <div className="home-preview-rows">
-            <div className="home-preview-row">
-              <span className="home-preview-tag" data-tone="danger">P0</span>
-              <span>Brightloop TV · live stream outage routed to Incident Command</span>
-            </div>
-            <div className="home-preview-row">
-              <span className="home-preview-tag" data-tone="ok">AI</span>
-              <span>Northwind rollout plan and DPA follow-up drafted</span>
-            </div>
-            <div className="home-preview-row">
-              <span className="home-preview-tag" data-tone="warn">Risk</span>
-              <span>Lumen Media renewal · named Tier 2 engineer assigned</span>
-            </div>
-            <div className="home-preview-row">
-              <span className="home-preview-tag" data-tone="info">Call</span>
-              <span>4 action items with owners and deadlines extracted</span>
-            </div>
+          <div className="home-flow-foot">
+            <span>
+              <Icon name="check" size={11} /> CRM synced
+            </span>
+            <span>
+              <Icon name="check" size={11} /> Reply drafted
+            </span>
+            <span>
+              <Icon name="check" size={11} /> Audit logged
+            </span>
           </div>
         </aside>
       </section>

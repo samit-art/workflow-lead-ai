@@ -127,9 +127,9 @@ export function LeadsWorkspace() {
           { label: "At risk / negative", value: String(stats.risk) },
           { label: "Pipeline value", value: money(stats.pipeline) },
         ].map((item) => (
-          <div key={item.label} className="card px-3.5 py-3">
+          <div key={item.label} className="card metric-card px-3.5 py-3">
             <div className="kpi-label">{item.label}</div>
-            <div className="text-[19px] font-semibold" style={{ letterSpacing: "-0.02em" }}>{item.value}</div>
+            <div className="metric-value mt-0.5">{item.value}</div>
           </div>
         ))}
       </div>

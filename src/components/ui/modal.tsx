@@ -48,9 +48,10 @@ export function Modal({
           maxHeight: "calc(100vh - 64px)",
           display: "flex",
           flexDirection: "column",
-          background: "#fff",
+          background: "var(--panel-bg)",
+          color: "var(--ink)",
           borderRadius: 14,
-          boxShadow: "0 32px 80px -32px rgba(13,21,38,.45)",
+          boxShadow: "var(--shadow-lg)",
           border: "1px solid var(--line)",
         }}
       >

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { Badge, EmptyState, Notice, PageHeader, Spinner, sentimentTone } from "@/components/ui/primitives";
+import { Badge, EmptyState, Notice, PageHeader, Spinner, TypingDots, sentimentTone } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { apiGet, apiSend } from "@/lib/client";
 import { relativeTime, shortDate } from "@/lib/format";
@@ -222,7 +222,9 @@ export function MeetingsWorkspace() {
             </div>
             {current ? <Badge tone={sentimentTone(current.summary.sentiment)} dot>{current.summary.sentiment}</Badge> : null}
           </div>
-          {current ? (
+          {busy ? (
+            <SummarySkeleton />
+          ) : current ? (
             <SummaryBody meeting={current} />
           ) : (
             <EmptyState icon="meeting" title="No summaries yet" description="Paste a transcript and the structured recap appears here." />
@@ -284,6 +286,31 @@ export function MeetingsWorkspace() {
         )}
       </section>
     </>
+  );
+}
+
+function SummarySkeleton() {
+  return (
+    <div className="p-4" aria-busy="true">
+      <TypingDots label="Gemini is reading the transcript…" />
+      <div className="skeleton mt-3.5" style={{ height: 11, width: "94%" }} />
+      <div className="skeleton mt-2" style={{ height: 11, width: "82%" }} />
+      <div className="skeleton mt-2" style={{ height: 11, width: "58%" }} />
+      <div className="grid md:grid-cols-2 gap-3 mt-4">
+        <div className="space-y-2">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="skeleton" style={{ height: 10, width: `${88 - item * 12}%` }} />
+          ))}
+        </div>
+        <div className="space-y-2">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="skeleton" style={{ height: 10, width: `${84 - item * 10}%` }} />
+          ))}
+        </div>
+      </div>
+      <div className="skeleton mt-4" style={{ height: 84, borderRadius: 10 }} />
+      <div className="skeleton mt-3" style={{ height: 46, borderRadius: 10 }} />
+    </div>
   );
 }
 
@@ -363,9 +390,9 @@ function SummaryBody({ meeting, compact = false }: { meeting: Meeting; compact?:
         </div>
       </div>
 
-      <div className="mt-3 rounded-[10px] px-3 py-2.5" style={{ background: "var(--accent-soft)", border: "1px solid #dcdcff" }}>
-        <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: "#4338ca" }}>Next step</div>
-        <div className="text-[12.5px] mt-0.5" style={{ color: "#312e81" }}>{summary.nextStep}</div>
+      <div className="mt-3 rounded-[10px] px-3 py-2.5" style={{ background: "var(--accent-soft)", border: "1px solid var(--accent-line)" }}>
+        <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--accent-ink)" }}>Next step</div>
+        <div className="text-[12.5px] mt-0.5" style={{ color: "var(--ink)" }}>{summary.nextStep}</div>
       </div>
 
       {meeting.leadName ? (

@@ -158,7 +158,7 @@ export function ActivityView() {
                         {event.mode ? <span className="chip">{event.mode === "live" ? "gemini" : "mock"}</span> : null}
                       </div>
                       <div className="text-[11.5px] mt-0.5" style={{ color: "var(--muted)" }}>{event.detail}</div>
-                      <div className="text-[10.5px] mt-1" style={{ color: "#9aa5b6" }}>
+                      <div className="text-[10.5px] mt-1" style={{ color: "var(--muted)" }}>
                         {event.entityLabel} · {event.entityType}
                         {event.entityId ? ` · ${event.entityId}` : ""}
                       </div>

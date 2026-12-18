@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "@/components/ui/drawer";
 import { Icon } from "@/components/ui/icons";
-import { Badge, Notice, Spinner, priorityTone, renderEmail, sentimentTone, stageTone } from "@/components/ui/primitives";
+import { Badge, Notice, Spinner, TypingDots, priorityTone, renderEmail, sentimentTone, stageTone } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { apiSend } from "@/lib/client";
 import { money, relativeTime, shortDate } from "@/lib/format";
@@ -125,6 +125,11 @@ export function LeadDrawer({
       {notice ? (
         <div className="mb-3">
           <Notice tone="warn">{notice}</Notice>
+        </div>
+      ) : null}
+      {drafting ? (
+        <div className="mb-3 rounded-[10px] border px-3 py-2.5" style={{ borderColor: "var(--accent-line)", background: "var(--accent-soft)" }}>
+          <TypingDots label="Gemini is drafting the next follow-up…" />
         </div>
       ) : null}
 
@@ -303,7 +308,7 @@ function FollowUpRow({
 }) {
   const tone = followUp.status === "Sent" ? "ok" : followUp.status === "Scheduled" ? "info" : "neutral";
   return (
-    <div className="rounded-[10px] border" style={{ borderColor: "var(--line)", background: "#fff" }}>
+    <div className="rounded-[10px] border" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
       <button
         type="button"
         onClick={onToggle}
@@ -312,7 +317,7 @@ function FollowUpRow({
       >
         <span
           className="grid place-items-center rounded-[7px] shrink-0"
-          style={{ width: 24, height: 24, background: "var(--accent-soft)", color: "#4338ca", fontSize: 10.5, fontWeight: 700 }}
+          style={{ width: 24, height: 24, background: "var(--accent-soft)", color: "var(--accent-ink)", fontSize: 10.5, fontWeight: 700 }}
         >
           {followUp.step}
         </span>

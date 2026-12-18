@@ -237,7 +237,7 @@ export function DashboardView() {
                         width: "100%",
                         height: `${Math.max(4, Math.round((day.count / maxVolume) * 56))}px`,
                         borderRadius: 4,
-                        background: day.count ? "linear-gradient(180deg,#818cf8,#4f46e5)" : "#eef0f5",
+                        background: day.count ? "linear-gradient(180deg, var(--accent-2), var(--accent))" : "var(--track-bg)",
                       }}
                     />
                     <span className="text-[10px]" style={{ color: "var(--muted)" }}>

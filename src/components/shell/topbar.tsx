@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { apiSend } from "@/lib/client";
 import { PAGE_META } from "./nav";
+import { ThemeToggle } from "./theme-toggle";
 
 type Status = {
   mode: "live" | "mock";
@@ -102,7 +103,8 @@ export function Topbar() {
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <Link href="/" className="btn btn-icon" aria-label="Home" title="Go to the Home screen">
+        <ThemeToggle />
+        <Link href="/" className="btn btn-icon topbar-home" aria-label="Home" title="Go to the Home screen">
           <Icon name="home" size={15} />
         </Link>
         <div
@@ -116,7 +118,7 @@ export function Topbar() {
         >
           <span
             className="flex items-center gap-1.5 text-[11.5px] font-semibold"
-            style={{ color: live ? "var(--ok)" : "#4338ca" }}
+            style={{ color: live ? "var(--ok)" : "var(--accent-ink)" }}
           >
             {status === null ? (
               <Spinner size={13} />

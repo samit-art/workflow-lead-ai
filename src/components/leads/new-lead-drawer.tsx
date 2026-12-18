@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "@/components/ui/drawer";
 import { Icon } from "@/components/ui/icons";
-import { Notice, Spinner } from "@/components/ui/primitives";
+import { Notice, Spinner, TypingDots } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { apiSend } from "@/lib/client";
 import { SAMPLE_LEAD } from "@/lib/samples";
@@ -92,6 +92,11 @@ export function NewLeadDrawer({
         </>
       }
     >
+      {busy ? (
+        <div className="mb-3 rounded-[10px] border px-3 py-2.5" style={{ borderColor: "var(--accent-line)", background: "var(--accent-soft)" }}>
+          <TypingDots label="Gemini is reading the notes and filling CRM fields…" />
+        </div>
+      ) : null}
       <form id="new-lead-form" onSubmit={submit} className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="eyebrow">Contact</span>
