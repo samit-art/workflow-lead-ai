@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { NAV_ITEMS } from "./nav";
+import { COPILOT_HREF, NAV_ITEMS } from "./nav";
 
 type Counts = { leads: number; awaitingTriage: number; activity: number };
 
@@ -40,6 +40,8 @@ export function Sidebar() {
     };
   }, [pathname]);
 
+  const copilotActive = pathname.startsWith(COPILOT_HREF);
+
   return (
     <nav className="sidebar scroll-thin" aria-label="Main navigation">
       <Link href="/" className="brand" style={{ textDecoration: "none" }}>
@@ -73,13 +75,20 @@ export function Sidebar() {
       })}
 
       <div className="nav-section">Automation</div>
-      <div className="nav-link" style={{ cursor: "default", color: "#8fa2ba" }}>
+      <Link href={COPILOT_HREF} className="nav-link" data-active={copilotActive} title="Open the AI Copilot chat">
         <Icon name={mode === "live" ? "zap" : "robot"} size={16} />
-        <span>{mode === "live" ? "Gemini live" : "Mock engine"}</span>
-        <span className="nav-count" style={{ background: "rgba(16,185,129,.16)", color: "#6ee7b7" }}>
+        <span>Gemini live</span>
+        <span
+          className="nav-count"
+          style={
+            mode === "live"
+              ? { background: "rgba(16,185,129,.16)", color: "#6ee7b7" }
+              : { background: "rgba(148,163,184,.16)", color: "#a9b8cc" }
+          }
+        >
           {mode === "live" ? "live" : "demo"}
         </span>
-      </div>
+      </Link>
 
       <div className="sidebar-foot">
         <div className="sidebar-meta">

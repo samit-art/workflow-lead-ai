@@ -96,12 +96,27 @@ export async function resetStore(): Promise<Store> {
   return updateStore((store) => {
     const seed = createSeedStore();
     store.version = seed.version;
-    store.settings = { demoMode: store.settings.demoMode };
+    store.settings = { demoMode: store.settings.demoMode, workspace: "demo" };
     store.leads = seed.leads;
     store.tickets = seed.tickets;
     store.meetings = seed.meetings;
     store.activity = seed.activity;
     store.createdAt = seed.createdAt;
+    return store;
+  });
+}
+
+/** Start a fresh workspace with zero records so the user can add their own. */
+export async function startEmptyStore(): Promise<Store> {
+  return updateStore((store) => {
+    const timestamp = new Date().toISOString();
+    store.version = 1;
+    store.settings = { demoMode: store.settings.demoMode, workspace: "empty" };
+    store.leads = [];
+    store.tickets = [];
+    store.meetings = [];
+    store.activity = [];
+    store.createdAt = timestamp;
     return store;
   });
 }

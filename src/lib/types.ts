@@ -162,9 +162,11 @@ export type ActivityEvent = {
   mode: AiMode | null;
 };
 
+export type WorkspaceMode = "demo" | "empty";
+
 export type Store = {
   version: number;
-  settings: { demoMode: boolean | null };
+  settings: { demoMode: boolean | null; workspace?: WorkspaceMode | null };
   leads: Lead[];
   tickets: Ticket[];
   meetings: Meeting[];

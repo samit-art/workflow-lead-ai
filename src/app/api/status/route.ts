@@ -12,6 +12,7 @@ function statusPayload(store: Store) {
     keyConfigured: hasApiKey(),
     model: hasApiKey() ? DEFAULT_MODEL : "mock-engine",
     demoOverride: store.settings.demoMode,
+    workspace: store.settings.workspace ?? null,
     envDemoMode: process.env.DEMO_MODE?.trim() || null,
     counts: {
       leads: store.leads.length,

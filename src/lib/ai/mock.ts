@@ -1,4 +1,4 @@
-import type { DealStage, Lead, Sentiment, TicketCategory, TicketPriority } from "../types";
+import type { DealStage, Lead, Sentiment, Store, TicketCategory, TicketPriority } from "../types";
 import { QUEUES, TICKET_CATEGORIES } from "../types";
 
 /**
@@ -366,6 +366,121 @@ export function mockMeeting(transcript: string, lead: Lead | null): MeetingResul
     sentiment,
     crmUpdate,
   };
+}
+
+export type CopilotResult = { answer: string };
+
+/** Deterministic copilot used when the mock engine is active. Answers from the store only. */
+export function mockCopilot(store: Store, question: string): CopilotResult {
+  const q = question.toLowerCase();
+  const asks = (...words: string[]) => words.some((word) => q.includes(word));
+  const empty = store.leads.length === 0 && store.tickets.length === 0 && store.meetings.length === 0;
+  if (empty) {
+    return {
+      answer:
+        "This workspace has no records yet. Add a lead, a support ticket, or a call transcript first, then ask again. In Demo Mode every live AI answer comes from this local snapshot.",
+    };
+  }
+
+  const tokens = q.split(/[^a-z0-9]+/).filter((token) => token.length >= 3);
+  const matches = (text: string) => tokens.some((token) => text.toLowerCase().includes(token));
+  const sections: string[] = [];
+
+  const lead = store.leads.find((item) => matches(`${item.name} ${item.company}`));
+  const ticket = store.tickets.find((item) => matches(`${item.fromName} ${item.org} ${item.subject} ${item.category}`));
+  const meeting = store.meetings.find((item) => matches(`${item.title} ${item.leadName ?? ""}`));
+
+  if (lead) {
+    const scheduled = lead.followUps.filter((item) => item.status === "Scheduled").length;
+    const sent = lead.followUps.filter((item) => item.status === "Sent").length;
+    sections.push(
+      `**${lead.name} — ${lead.company}**\n- Stage: ${lead.dealStage} · Sentiment: ${lead.sentiment} · Priority: ${lead.priority}\n- Owner: ${lead.owner} · Estimated value: $${lead.estimatedValue.toLocaleString("en-US")}\n- Next action: ${lead.nextAction}\n- Follow-ups: ${sent} sent, ${scheduled} scheduled\n- Inquiry: ${lead.inquiry}`,
+    );
+  }
+
+  if (ticket) {
+    sections.push(
+      `**${ticket.org} — ${ticket.priority} ${ticket.category}**\n- Subject: ${ticket.subject}\n- From: ${ticket.fromName} (${ticket.fromEmail})\n- Status: ${ticket.status} · Queue: ${ticket.queue} · Sentiment: ${ticket.sentiment}\n- Summary: ${ticket.body}`,
+    );
+  }
+
+  if (meeting) {
+    const actions = meeting.summary.actionItems
+      .slice(0, 4)
+      .map((item) => `  - ${item.task} (${item.owner}, ${item.deadline})`)
+      .join("\n");
+    sections.push(
+      `**${meeting.title}**\n${meeting.summary.overview}\n- Decisions: ${meeting.summary.decisions.slice(0, 3).join(" ")}\n- Risks: ${meeting.summary.risks.slice(0, 3).join(" ")}\n- Action items:\n${actions}`,
+    );
+  }
+
+  if (asks("lead", "pipeline", "deal", "follow-up", "follow up", "followup", "at risk", "risk", "crm", "account", "owner", "revenue", "value")) {
+    if (store.leads.length) {
+      const open = store.leads.filter((item) => item.dealStage !== "Closed Won" && item.dealStage !== "Closed Lost");
+      const pipeline = open.reduce((total, item) => total + item.estimatedValue, 0);
+      const risky = store.leads.filter((item) => item.sentiment === "At Risk" || item.sentiment === "Negative");
+      const rows = store.leads
+        .slice(0, 6)
+        .map(
+          (item) =>
+            `- ${item.company} (${item.name}): ${item.dealStage} · ${item.sentiment} · $${item.estimatedValue.toLocaleString("en-US")} · owner ${item.owner}. Next: ${item.nextAction}`,
+        )
+        .join("\n");
+      sections.push(
+        `**Leads overview**\n- ${store.leads.length} leads · ${open.length} open · open pipeline $${pipeline.toLocaleString("en-US")} · ${risky.length} at risk\n${rows}`,
+      );
+    } else {
+      sections.push("**Leads overview**\nNo leads yet. Add one from the Leads & CRM page.");
+    }
+  }
+
+  if (asks("ticket", "tickets", "support", "inbox", "queue", "urgent", "p0", "p1", "outage", "escalation")) {
+    if (store.tickets.length) {
+      const open = store.tickets.filter((item) => item.status !== "Resolved");
+      const p0 = open.filter((item) => item.priority === "P0");
+      const rows = open
+        .slice(0, 6)
+        .map((item) => `- ${item.priority} · ${item.org}: ${item.subject} (${item.status}, ${item.queue})`)
+        .join("\n");
+      sections.push(`**Support tickets**\n- ${open.length} open · ${p0.length} at P0\n${rows}`);
+    } else {
+      sections.push("**Support tickets**\nNo tickets yet. Add one in the Support Inbox.");
+    }
+  }
+
+  if (asks("call", "meeting", "meetings", "transcript", "summary", "summarised", "summarized", "action item")) {
+    if (store.meetings.length) {
+      const rows = store.meetings
+        .slice(0, 4)
+        .map(
+          (item) =>
+            `- ${item.title}: ${item.summary.actionItems.length} action items, ${item.summary.decisions.length} decisions, sentiment ${item.summary.sentiment}. Next: ${item.summary.nextStep}`,
+        )
+        .join("\n");
+      sections.push(`**Call summaries**\n- ${store.meetings.length} calls summarised\n${rows}`);
+    } else {
+      sections.push("**Call summaries**\nNo calls summarised yet. Paste a transcript on the Call Summaries page.");
+    }
+  }
+
+  if (sections.length === 0) {
+    const hoursSaved = Math.round((store.activity.reduce((total, item) => total + (item.minutesSaved || 0), 0) / 60) * 10) / 10;
+    const risky = store.leads.filter((item) => item.sentiment === "At Risk" || item.sentiment === "Negative");
+    sections.push(
+      [
+        "**Workspace overview**",
+        `- ${store.leads.length} leads · ${store.tickets.length} tickets · ${store.meetings.length} call summaries`,
+        `- ${hoursSaved} hours saved · ${store.activity.length} logged actions`,
+        risky.length
+          ? `- At risk: ${risky.map((item) => `${item.company} (${item.name})`).join(", ")}`
+          : "- No accounts are flagged at risk",
+        "",
+        "Ask me about a specific lead, a ticket, a call summary, or the pipeline. For example: which accounts are at risk?",
+      ].join("\n"),
+    );
+  }
+
+  return { answer: sections.join("\n\n") };
 }
 
 export const MOCK_META = {

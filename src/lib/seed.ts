@@ -594,7 +594,7 @@ export function createSeedStore(): Store {
   const timestamp = new Date().toISOString();
   return {
     version: 1,
-    settings: { demoMode: null },
+    settings: { demoMode: null, workspace: null },
     leads: seedLeads(),
     tickets: seedTickets(),
     meetings: seedMeetings(),

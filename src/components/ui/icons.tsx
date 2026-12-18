@@ -1,6 +1,7 @@
 import type { SVGProps } from "react";
 
 export type IconName =
+  | "home"
   | "dashboard"
   | "leads"
   | "inbox"
@@ -31,6 +32,13 @@ export type IconName =
   | "robot";
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  home: (
+    <>
+      <path d="M4 10.5L12 4l8 6.5" />
+      <path d="M6 9.5V20h12V9.5" />
+      <path d="M10 20v-5.5h4V20" />
+    </>
+  ),
   dashboard: (
     <>
       <rect x="3" y="3" width="7.5" height="7.5" rx="2" />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
@@ -13,6 +14,7 @@ type Status = {
   keyConfigured: boolean;
   model: string;
   demoOverride: boolean | null;
+  workspace: "demo" | "empty" | null;
 };
 
 export function Topbar() {
@@ -86,6 +88,7 @@ export function Topbar() {
   }
 
   const live = status?.mode === "live";
+  const emptyWorkspace = status?.workspace === "empty";
 
   return (
     <header className="topbar">
@@ -99,6 +102,9 @@ export function Topbar() {
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        <Link href="/" className="btn btn-icon" aria-label="Home" title="Go to the Home screen">
+          <Icon name="home" size={15} />
+        </Link>
         <div
           className="flex items-center gap-2.5 h-9 px-2.5 rounded-[9px] border"
           style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}
@@ -148,12 +154,12 @@ export function Topbar() {
 
         <div className="flex items-center gap-2 pl-2 border-l" style={{ borderColor: "var(--line)" }}>
           <div className="avatar" data-tone="accent" style={{ width: 30, height: 30 }}>
-            DW
+            {emptyWorkspace ? "WS" : "DW"}
           </div>
           <div className="hidden xl:block leading-tight">
-            <div className="text-[12px] font-semibold">Dana Whitfield</div>
+            <div className="text-[12px] font-semibold">{emptyWorkspace ? "Your workspace" : "Dana Whitfield"}</div>
             <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
-              Partner ops lead
+              {emptyWorkspace ? "Fresh workspace" : "Partner ops lead"}
             </div>
           </div>
         </div>

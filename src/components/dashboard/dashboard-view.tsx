@@ -142,6 +142,11 @@ export function DashboardView() {
             </Link>
           </div>
           <div className="px-5 py-4">
+            {activity.length === 0 ? (
+              <div className="text-[12.5px]" style={{ color: "var(--muted)" }}>
+                No automated actions yet. Add a lead or a ticket to start the log.
+              </div>
+            ) : null}
             <div className="timeline">
               {activity.slice(0, 8).map((event) => (
                 <div key={event.id} className="timeline-item">
@@ -298,6 +303,12 @@ export function DashboardView() {
             </div>
           </div>
           <div className="px-5 py-3">
+            {data.leads.filter((lead) => lead.sentiment === "At Risk" || lead.sentiment === "Negative" || lead.priority === "High")
+              .length === 0 ? (
+              <div className="text-[12.5px] py-3" style={{ color: "var(--muted)" }}>
+                No accounts need attention right now.
+              </div>
+            ) : null}
             {data.leads
               .filter((lead) => lead.sentiment === "At Risk" || lead.sentiment === "Negative" || lead.priority === "High")
               .slice(0, 4)

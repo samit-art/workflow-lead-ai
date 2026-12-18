@@ -187,4 +187,41 @@ export const MEETING_SCHEMA = {
   ],
 } as const;
 
+export const COPILOT_SYSTEM = `You are FlowPilot Copilot, an assistant inside a CRM and support automation workspace.
+Answer questions about the workspace using only the snapshot and conversation provided below.
+Rules:
+- Be concise and specific. Use short paragraphs and "- " bullets. No headings, no emoji, no exclamation marks.
+- Cite record names exactly as they appear (people, companies, ticket subjects, meeting titles, owners, amounts, dates).
+- If the snapshot does not contain the answer, say so plainly and suggest what to add or where to look.
+- Never invent leads, tickets, meetings, numbers, commitments or dates. Do not promise actions you cannot take.
+- When asked for a summary, a list or a recommendation, give the 3-5 most important items first.`;
+
+export type CopilotTurn = { role: "user" | "assistant"; content: string };
+
+export function copilotPrompt(question: string, history: CopilotTurn[], context: string): string {
+  const conversation = history.length
+    ? [
+        "Earlier in this conversation:",
+        ...history.map((turn) => `${turn.role === "user" ? "User" : "Copilot"}: ${turn.content}`),
+        "",
+      ]
+    : [];
+  return [
+    "Workspace snapshot (leads, support tickets, call summaries and recent activity):",
+    context,
+    "",
+    ...conversation,
+    `User question: ${question}`,
+    "",
+    "Answer the question from the snapshot.",
+  ].join("\n");
+}
+
+export const COPILOT_SCHEMA = {
+  type: "OBJECT",
+  properties: { answer: str },
+  required: ["answer"],
+  propertyOrdering: ["answer"],
+} as const;
+
 export const LEAD_PRIORITY_SCHEMA_ENUM = LEAD_PRIORITIES;

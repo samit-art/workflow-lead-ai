@@ -9,23 +9,29 @@ import {
   TICKET_PRIORITIES,
 } from "../types";
 import {
+  mockCopilot,
   mockFollowUp,
   mockMeeting,
   mockTriage,
+  type CopilotResult,
   type FollowUpResult,
   type MeetingResult,
   type TriageResult,
 } from "./mock";
 import {
+  COPILOT_SCHEMA,
+  COPILOT_SYSTEM,
   FOLLOWUP_SCHEMA,
   FOLLOWUP_SYSTEM,
   MEETING_SCHEMA,
   MEETING_SYSTEM,
   TRIAGE_SCHEMA,
   TRIAGE_SYSTEM,
+  copilotPrompt,
   followUpPrompt,
   meetingPrompt,
   triagePrompt,
+  type CopilotTurn,
 } from "./prompts";
 
 // gemini-2.5-flash is deprecated and rerouted since 1 Dec 2026; gemini-3.5-flash-lite is its
@@ -311,6 +317,59 @@ export function summarizeMeeting(
     schema: MEETING_SCHEMA as unknown as Record<string, unknown>,
     mock: () => mockMeeting(transcript, lead),
     normalise: (raw, fallback) => normaliseMeeting(raw, fallback),
+  });
+}
+
+/** Compact text snapshot of the workspace so the copilot answers from real records. */
+function buildWorkspaceContext(store: Store): string {
+  const clip = (value: string, max: number) => (value.length > max ? `${value.slice(0, max)}…` : value);
+  const lines: string[] = [];
+
+  lines.push(`Leads (${store.leads.length}):`);
+  if (store.leads.length === 0) lines.push("  (none)");
+  for (const lead of store.leads.slice(0, 20)) {
+    lines.push(
+      `- [${lead.id}] ${lead.name}, ${lead.role} at ${lead.company}. Stage: ${lead.dealStage}. Sentiment: ${lead.sentiment}. Priority: ${lead.priority}. Owner: ${lead.owner}. Value: $${lead.estimatedValue}. Source: ${lead.source}. Next action: ${lead.nextAction}. Follow-ups: ${lead.followUps.length ? lead.followUps.map((f) => `step ${f.step} ${f.status}`).join(", ") : "none"}. Inquiry: ${clip(lead.inquiry, 320)}`,
+    );
+  }
+
+  lines.push("", `Support tickets (${store.tickets.length}):`);
+  if (store.tickets.length === 0) lines.push("  (none)");
+  for (const ticket of store.tickets.slice(0, 20)) {
+    lines.push(
+      `- [${ticket.id}] ${ticket.priority} ${ticket.category} from ${ticket.fromName} (${ticket.org}). Subject: ${ticket.subject}. Status: ${ticket.status}. Queue: ${ticket.queue}. Sentiment: ${ticket.sentiment}. Received: ${ticket.receivedAt}. Body: ${clip(ticket.body, 280)}`,
+    );
+  }
+
+  lines.push("", `Call summaries (${store.meetings.length}):`);
+  if (store.meetings.length === 0) lines.push("  (none)");
+  for (const meeting of store.meetings.slice(0, 10)) {
+    const s = meeting.summary;
+    lines.push(
+      `- [${meeting.id}] ${meeting.title}${meeting.leadName ? ` (linked lead: ${meeting.leadName})` : ""}. Created: ${meeting.createdAt}. Overview: ${clip(s.overview, 360)}. Takeaways: ${s.keyTakeaways.slice(0, 4).join(" | ")}. Action items: ${s.actionItems.slice(0, 6).map((a) => `${a.task} (owner ${a.owner}, deadline ${a.deadline})`).join(" | ")}. Decisions: ${s.decisions.slice(0, 4).join(" | ")}. Risks: ${s.risks.slice(0, 4).join(" | ")}. Next step: ${s.nextStep}. Sentiment: ${s.sentiment}`,
+    );
+  }
+
+  lines.push("", `Recent activity (${store.activity.length} total):`);
+  if (store.activity.length === 0) lines.push("  (none)");
+  for (const event of store.activity.slice(0, 10)) {
+    lines.push(`- ${event.ts} · ${event.kind} · ${event.title} — ${clip(event.detail, 180)}`);
+  }
+
+  return clip(lines.join("\n"), 18_000);
+}
+
+export function askCopilot(store: Store, question: string, history: CopilotTurn[] = []): Promise<AiOutcome<CopilotResult>> {
+  return run<CopilotResult>({
+    store,
+    system: COPILOT_SYSTEM,
+    prompt: copilotPrompt(question, history, buildWorkspaceContext(store)),
+    schema: COPILOT_SCHEMA as unknown as Record<string, unknown>,
+    mock: () => mockCopilot(store, question),
+    normalise: (raw, fallback) => {
+      const input = (raw ?? {}) as Record<string, unknown>;
+      return { answer: asText(input.answer, fallback.answer, 6000) };
+    },
   });
 }
 
