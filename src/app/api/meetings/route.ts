@@ -1,6 +1,7 @@
 import { summarizeMeeting } from "@/lib/ai/engine";
 import { fail, ok, readBody, text } from "@/lib/api";
-import { getStore, logActivity, newId, updateStore } from "@/lib/store";
+import { logActivity, newId } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import { DEAL_STAGES, isOwner } from "@/lib/types";
 import type { Meeting } from "@/lib/types";
 
@@ -14,12 +15,16 @@ type Body = {
   source: "Paste" | "Upload";
 };
 
-export async function GET() {
-  const store = await getStore();
-  return ok({ meetings: store.meetings });
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  return ok({ meetings: resolved.ctx.store.meetings });
 }
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const body = await readBody<Body>(request);
   const transcript = text(body.transcript, 40_000);
   const leadId = text(body.leadId, 60);
@@ -29,7 +34,7 @@ export async function POST(request: Request) {
     return fail("Paste a transcript of at least a few lines so the AI has something to summarise.");
   }
 
-  const snapshot = await getStore();
+  const snapshot = ctx.store;
   const lead = leadId ? snapshot.leads.find((item) => item.id === leadId) ?? null : null;
   if (leadId && !lead) return fail("Linked lead not found", 404);
 
@@ -48,7 +53,7 @@ export async function POST(request: Request) {
   const words = transcript.split(/\s+/).filter(Boolean).length;
   const durationMinutes = Math.max(5, Math.round(words / 140));
 
-  const result = await updateStore((store) => {
+  const result = await ctx.update((store) => {
     const meeting: Meeting = {
       id: newId("mt"),
       title,
@@ -73,7 +78,7 @@ export async function POST(request: Request) {
 
     logActivity(store, {
       kind: "meeting_summary",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `Call summarised: ${meeting.title}`,
       detail: `${summary.actionItems.length} action items, ${summary.decisions.length} decisions, ${summary.risks.length} risks extracted from a ${durationMinutes}-minute transcript.`,
       entityType: "meeting",
@@ -103,7 +108,7 @@ export async function POST(request: Request) {
 
         logActivity(store, {
           kind: "crm_update",
-          actor: "AI",
+          actor: ctx.actor ?? "AI",
           title: `CRM updated from call notes: ${target.company}`,
           detail: `Stage ${target.dealStage} · sentiment ${target.sentiment} · next action "${target.nextAction}" · owner ${target.owner}.`,
           entityType: "lead",

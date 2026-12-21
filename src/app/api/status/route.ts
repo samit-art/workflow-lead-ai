@@ -1,18 +1,21 @@
 import { effectiveMode, hasApiKey, DEFAULT_MODEL } from "@/lib/ai/engine";
 import { fail, ok, readBody } from "@/lib/api";
-import { getStore, updateStore } from "@/lib/store";
-import type { Store } from "@/lib/types";
+import { resolveTeam } from "@/lib/teams";
+import type { Store, TeamWorkspace } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function statusPayload(store: Store) {
+function statusPayload(store: Store, team: TeamWorkspace | null, actor: string | null) {
   return {
     mode: effectiveMode(store),
     keyConfigured: hasApiKey(),
     model: hasApiKey() ? DEFAULT_MODEL : "mock-engine",
     demoOverride: store.settings.demoMode,
-    workspace: store.settings.workspace ?? null,
+    workspace: team ? ("team" as const) : (store.settings.workspace ?? null),
+    workspaceId: team?.id ?? null,
+    company: team?.company ?? null,
+    member: actor,
     envDemoMode: process.env.DEMO_MODE?.trim() || null,
     counts: {
       leads: store.leads.length,
@@ -21,16 +24,22 @@ function statusPayload(store: Store) {
       activity: store.activity.length,
       awaitingTriage: store.tickets.filter((ticket) => ticket.status === "New").length,
     },
-    updatedAt: store.updatedAt,
+    updatedAt: team ? team.createdAt : store.updatedAt,
   };
 }
 
-export async function GET() {
-  const store = await getStore();
-  return ok(statusPayload(store));
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store, team, actor } = resolved.ctx;
+  return ok(statusPayload(store, team, actor));
 }
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
+
   const body = await readBody<{ demoMode: boolean | null }>(request);
   const value = body.demoMode;
 
@@ -42,10 +51,13 @@ export async function POST(request: Request) {
     return fail("Cannot switch to live AI: GEMINI_API_KEY is not configured.", 409);
   }
 
-  const store = await updateStore((current) => {
+  // The AI mode is a workspace-wide setting, so it lives on the shared store.
+  await ctx.update((current) => {
     current.settings.demoMode = value ?? null;
     return current;
   });
 
-  return ok(statusPayload(store));
+  const fresh = await resolveTeam(request);
+  if ("fail" in fresh) return fresh.fail;
+  return ok(statusPayload(fresh.ctx.store, fresh.ctx.team, fresh.ctx.actor));
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Badge, EmptyState, Notice, PageHeader, SkeletonRows, priorityTone, sentimentTone, stageTone } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { apiGet, apiSend, downloadBlob } from "@/lib/client";
+import { apiGet, apiSend, downloadBlob, teamHeaders } from "@/lib/client";
 import { money, relativeTime } from "@/lib/format";
 import { DEAL_STAGES, LEAD_PRIORITIES, OWNERS } from "@/lib/types";
 import type { DealStage, Lead, LeadPriority } from "@/lib/types";
@@ -72,7 +72,7 @@ export function LeadsWorkspace() {
 
   async function exportCsv() {
     try {
-      const response = await fetch("/api/leads/export", { cache: "no-store" });
+      const response = await fetch("/api/leads/export", { cache: "no-store", headers: teamHeaders() });
       if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
       const csv = await response.text();
       downloadBlob(`flowpilot-crm-${new Date().toISOString().slice(0, 10)}.csv`, csv);

@@ -1,5 +1,18 @@
+import { readTeamSession } from "./team-client";
+
+/** Workspace headers for the active team session, if any. Empty outside a team workspace. */
+export function teamHeaders(): Record<string, string> {
+  const session = readTeamSession();
+  if (!session) return {};
+  return {
+    "x-fp-workspace": session.workspaceId,
+    "x-fp-code": session.accessCode,
+    "x-fp-member": encodeURIComponent(session.displayName),
+  };
+}
+
 export async function apiGet<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, { cache: "no-store", headers: teamHeaders() });
   return parse<T>(response);
 }
 
@@ -10,7 +23,7 @@ export async function apiSend<T>(
 ): Promise<T> {
   const response = await fetch(url, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...teamHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });

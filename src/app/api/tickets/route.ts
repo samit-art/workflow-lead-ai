@@ -1,5 +1,6 @@
 import { fail, isEmail, ok, readBody, text } from "@/lib/api";
-import { getStore, logActivity, newId, updateStore } from "@/lib/store";
+import { logActivity, newId } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import type { Ticket } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -22,8 +23,10 @@ type Body = {
   body: string;
 };
 
-export async function GET() {
-  const store = await getStore();
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   const open = store.tickets.filter((ticket) => ticket.status !== "Resolved");
   return ok({
     tickets: store.tickets,
@@ -36,6 +39,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const body = await readBody<Body>(request);
 
   const fromName = text(body.fromName, 120);
@@ -70,7 +76,7 @@ export async function POST(request: Request) {
     triagedAt: null,
   };
 
-  await updateStore((store) => {
+  await ctx.update((store) => {
     store.tickets.unshift(ticket);
     logActivity(store, {
       kind: "system",

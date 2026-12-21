@@ -31,7 +31,10 @@ export function computeMetrics(store: Store): DashboardMetrics {
   );
   const ticketsTriaged = tickets.filter((ticket) => ticket.triagedAt !== null).length;
   const awaitingTriage = tickets.filter((ticket) => ticket.status === "New").length;
-  const crmUpdates = store.activity.filter((event) => event.kind === "crm_update" && event.actor === "AI").length;
+  // AI events carry a mode (live/mock). In a team workspace the actor is the teammate's
+  // display name, so mode is what marks the action as AI work.
+  const isAiEvent = (event: Store["activity"][number]) => event.actor === "AI" || event.mode !== null;
+  const crmUpdates = store.activity.filter((event) => event.kind === "crm_update" && isAiEvent(event)).length;
   const minutesSaved = store.activity.reduce((total, event) => total + (event.minutesSaved || 0), 0);
   const hoursSaved = Math.round((minutesSaved / 60) * 10) / 10;
 
@@ -47,7 +50,7 @@ export function computeMetrics(store: Store): DashboardMetrics {
   const meetingsSummarised = store.meetings.length;
 
   const totalActions = store.activity.filter((event) => event.kind !== "system").length;
-  const aiActions = store.activity.filter((event) => event.actor === "AI").length;
+  const aiActions = store.activity.filter(isAiEvent).length;
   const automationRate = totalActions ? Math.round((aiActions / totalActions) * 100) : 0;
 
   const pipelineByStage = DEAL_STAGES.map((stage) => {

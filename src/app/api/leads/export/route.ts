@@ -1,14 +1,18 @@
 import { leadsToCsv } from "@/lib/csv";
-import { logActivity, updateStore } from "@/lib/store";
+import { logActivity } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const csv = await updateStore((store) => {
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
+  const csv = await ctx.update((store) => {
     logActivity(store, {
       kind: "export",
-      actor: "You",
+      actor: ctx.actor ?? "You",
       title: "CRM exported to CSV",
       detail: `${store.leads.length} lead rows, ${store.leads.reduce((total, lead) => total + lead.followUps.length, 0)} follow-ups included.`,
       entityType: "workspace",

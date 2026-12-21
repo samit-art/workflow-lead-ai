@@ -1,6 +1,7 @@
 import { draftFollowUp } from "@/lib/ai/engine";
 import { fail, isEmail, numeric, ok, readBody, text } from "@/lib/api";
-import { getStore, logActivity, newId, updateStore } from "@/lib/store";
+import { logActivity, newId } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import { LEAD_PRIORITIES } from "@/lib/types";
 import type { FollowUp, Lead, LeadPriority } from "@/lib/types";
 
@@ -27,8 +28,10 @@ type CreateLeadBody = {
   estimatedValue: number;
 };
 
-export async function GET() {
-  const store = await getStore();
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   return ok({
     leads: store.leads,
     mode: store.settings.demoMode,
@@ -36,6 +39,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const body = await readBody<CreateLeadBody>(request);
 
   const name = text(body.name, 120);
@@ -75,10 +81,10 @@ export async function POST(request: Request) {
 
   // Read the mode from the store, then call the model outside the write lock so a
   // slow Gemini request never blocks other mutations.
-  const storeSnapshot = await getStore();
+  const storeSnapshot = ctx.store;
   const outcome = await draftFollowUp(storeSnapshot, draft);
 
-  const created = await updateStore((store) => {
+  const created = await ctx.update((store) => {
     const sequence: FollowUp[] = outcome.data.sequence.map((step, index) => ({
       id: newId("fu"),
       step: step.step || index + 1,
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
 
     logActivity(store, {
       kind: "lead_created",
-      actor: "You",
+      actor: ctx.actor ?? "You",
       title: `Lead captured: ${lead.name} · ${lead.company}`,
       detail: `${lead.priority} priority via ${lead.source}. ${lead.followUps.length}-step follow-up drafted automatically.`,
       entityType: "lead",
@@ -118,7 +124,7 @@ export async function POST(request: Request) {
 
     logActivity(store, {
       kind: "crm_update",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `CRM row enriched for ${lead.company}`,
       detail: `Stage ${lead.dealStage} · sentiment ${lead.sentiment} · owner ${lead.owner} · next action set from the inquiry notes.`,
       entityType: "lead",
@@ -130,7 +136,7 @@ export async function POST(request: Request) {
 
     logActivity(store, {
       kind: "sequence_scheduled",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `${lead.followUps.length}-step follow-up sequence scheduled`,
       detail: `First touch drafted in a ${outcome.data.tone.toLowerCase()} tone; remaining steps queued at day 3 and day 7.`,
       entityType: "lead",

@@ -70,13 +70,15 @@ export function ActivityView() {
   const stats = useMemo(() => {
     const list = events ?? [];
     const minutes = list.reduce((sum, event) => sum + (event.minutesSaved || 0), 0);
-    const ai = list.filter((event) => event.actor === "AI").length;
+    // AI events carry a mode (live/mock). In a team workspace the actor is the teammate's
+    // display name, so mode is what marks the action as AI work.
+    const isAi = (event: ActivityEvent) => event.actor === "AI" || event.mode !== null;
     return {
       minutes,
       hours: Math.round((minutes / 60) * 10) / 10,
-      ai,
+      ai: list.filter(isAi).length,
       systems: list.filter((event) => event.actor === "System").length,
-      human: list.filter((event) => event.actor === "You").length,
+      human: list.filter((event) => event.actor !== "AI" && event.actor !== "System" && event.mode === null).length,
     };
   }, [events]);
 
@@ -85,7 +87,7 @@ export function ActivityView() {
       <PageHeader
         eyebrow="Governance"
         title="Audit log"
-        description="A tamper-evident record of every automated action: what the AI changed, on which record, in which mode, and how many minutes it saved."
+        description="A record of every automated action: what changed, on which record, in which mode, and who on the team requested it. In a business workspace, each action carries the teammate's display name."
         actions={
           <button className="btn" onClick={() => void load()}>
             <Icon name="refresh" size={14} />
@@ -100,7 +102,7 @@ export function ActivityView() {
         <StatCard label="Total events" value={String(total)} icon="activity" foot="Newest 200 shown" />
         <StatCard label="AI actions" value={String(stats.ai)} icon="robot" foot="Drafting, extraction, routing" />
         <StatCard label="Time reclaimed" value={`${stats.hours}h`} icon="clock" foot={`${stats.minutes} minutes logged`} />
-        <StatCard label="Human approvals" value={String(stats.human)} icon="user" foot={`${stats.systems} system events`} />
+        <StatCard label="Teammate actions" value={String(stats.human)} icon="user" foot={`${stats.systems} system events`} />
       </div>
 
       <section className="card overflow-hidden">

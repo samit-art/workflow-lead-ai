@@ -152,7 +152,8 @@ export type ActivityEvent = {
   id: string;
   ts: string;
   kind: ActivityKind;
-  actor: "AI" | "System" | "You";
+  /** "AI", "System", "You" for the demo; a teammate's display name inside a team workspace. */
+  actor: string;
   title: string;
   detail: string;
   entityType: "lead" | "ticket" | "meeting" | "workspace";
@@ -164,13 +165,29 @@ export type ActivityEvent = {
 
 export type WorkspaceMode = "demo" | "empty";
 
-export type Store = {
-  version: number;
-  settings: { demoMode: boolean | null; workspace?: WorkspaceMode | null };
+/** An isolated business workspace. Each one owns its own records under its workspace ID. */
+export type TeamWorkspace = {
+  id: string;
+  company: string;
+  /** SHA-256 hash of the normalised Team Access Code. The code itself is never stored. */
+  accessCodeHash: string;
+  createdAt: string;
   leads: Lead[];
   tickets: Ticket[];
   meetings: Meeting[];
   activity: ActivityEvent[];
+};
+
+export type Store = {
+  version: number;
+  settings: { demoMode: boolean | null; workspace?: WorkspaceMode | null };
+  /** Default demo / empty workspace records. */
+  leads: Lead[];
+  tickets: Ticket[];
+  meetings: Meeting[];
+  activity: ActivityEvent[];
+  /** Business workspaces, keyed by workspace ID. */
+  teams: Record<string, TeamWorkspace>;
   createdAt: string;
   updatedAt: string;
 };

@@ -1,6 +1,6 @@
 import { askCopilot } from "@/lib/ai/engine";
 import { fail, ok, readBody, text } from "@/lib/api";
-import { getStore } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import type { CopilotTurn } from "@/lib/ai/prompts";
 
 export const runtime = "nodejs";
@@ -12,6 +12,9 @@ type Body = {
 };
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   const body = await readBody<Body>(request);
   const question = text(body.question, 2000);
   if (question.length < 2) return fail("Type a question first.");
@@ -24,7 +27,6 @@ export async function POST(request: Request) {
         .slice(-6)
     : [];
 
-  const store = await getStore();
   const outcome = await askCopilot(store, question, history);
 
   return ok({

@@ -5,7 +5,7 @@
   "description": "Workflow & Lead Automation AI for enterprise partnership and support teams",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "NODE_OPTIONS='--max-old-space-size=400' next build",
+    "build": "NODE_OPTIONS='--max-old-space-size=380' next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "typecheck": "tsc --noEmit",
     "reset": "rm -rf data/store.json && echo 'Demo data will be re-seeded on next request.'"

@@ -1,14 +1,17 @@
 import { leadsToCsv, leadsToSheetObjects } from "@/lib/csv";
 import { fail, ok, readBody } from "@/lib/api";
-import { logActivity, getStore, updateStore } from "@/lib/store";
+import { logActivity } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const WEBHOOK = () => process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim() || "";
 
-export async function GET() {
-  const store = await getStore();
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   return ok({
     configured: Boolean(WEBHOOK()),
     rowCount: store.leads.length,
@@ -17,8 +20,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   await readBody<Record<string, unknown>>(request);
-  const store = await getStore();
+  const store = ctx.store;
   const webhook = WEBHOOK();
   const rows = leadsToSheetObjects(store.leads);
 
@@ -52,7 +58,7 @@ export async function POST(request: Request) {
       return fail(`Sheets webhook responded ${response.status}. Nothing was written.`, 502);
     }
 
-    const values = await updateStore(async (current) => {
+    const values = await ctx.update(async (current) => {
       logActivity(current, {
         kind: "sheets_sync",
         actor: "System",

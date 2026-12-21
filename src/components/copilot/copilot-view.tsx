@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader, Spinner, TypingDots } from "@/components/ui/primitives";
-import { apiSend } from "@/lib/client";
+import { apiGet, apiSend } from "@/lib/client";
 
 type AiInfo = {
   mode: "live" | "mock";
@@ -17,7 +17,9 @@ type Status = {
   mode: "live" | "mock";
   keyConfigured: boolean;
   model: string;
-  workspace: "demo" | "empty" | null;
+  workspace: "demo" | "empty" | "team" | null;
+  company?: string | null;
+  member?: string | null;
   counts: { leads: number; tickets: number; meetings: number };
 };
 
@@ -83,11 +85,7 @@ export function CopilotView() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/status", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`status ${response.status}`);
-        return (await response.json()) as Status;
-      })
+    apiGet<Status>("/api/status")
       .then((data) => {
         if (active) setStatus(data);
       })

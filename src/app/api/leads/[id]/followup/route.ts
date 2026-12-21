@@ -1,6 +1,7 @@
 import { draftFollowUp } from "@/lib/ai/engine";
 import { fail, ok, readBody, text } from "@/lib/api";
-import { getStore, logActivity, newId, updateStore } from "@/lib/store";
+import { logActivity, newId } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import { DEAL_STAGES, isOwner } from "@/lib/types";
 import type { FollowUp, Lead } from "@/lib/types";
 
@@ -10,18 +11,21 @@ export const dynamic = "force-dynamic";
 type Body = { tone: string };
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const { id } = await context.params;
   const body = await readBody<Body>(request);
   const toneHint = text(body.tone, 40);
 
-  const snapshot = await getStore();
+  const snapshot = ctx.store;
   const existing = snapshot.leads.find((item) => item.id === id);
   if (!existing) return fail("Lead not found", 404);
 
   const outcome = await draftFollowUp(snapshot, existing);
   const draft = outcome.data;
 
-  const result = await updateStore((store) => {
+  const result = await ctx.update((store) => {
     const lead = store.leads.find((item) => item.id === id);
     if (!lead) return null;
 
@@ -54,7 +58,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     logActivity(store, {
       kind: "lead_followup",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `Follow-up drafted for ${lead.name}`,
       detail: `"${step.subject}" — ${step.tone.toLowerCase()} tone, ${step.body.split(/\s+/).length} words, ready for review.`,
       entityType: "lead",
@@ -66,7 +70,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     logActivity(store, {
       kind: "crm_update",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `CRM re-scored from follow-up context: ${lead.company}`,
       detail: `Stage ${lead.dealStage} · sentiment ${lead.sentiment} · owner ${lead.owner} · next action "${lead.nextAction}".`,
       entityType: "lead",

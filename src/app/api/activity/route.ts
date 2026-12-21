@@ -1,5 +1,5 @@
 import { ok } from "@/lib/api";
-import { getStore } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,9 @@ export async function GET(request: Request) {
   const kind = url.searchParams.get("kind") ?? "all";
   const query = (url.searchParams.get("q") ?? "").toLowerCase().trim();
 
-  const store = await getStore();
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   let events = store.activity;
 
   if (kind !== "all") {
@@ -18,7 +20,7 @@ export async function GET(request: Request) {
   }
   if (query) {
     events = events.filter((event) =>
-      `${event.title} ${event.detail} ${event.entityLabel}`.toLowerCase().includes(query),
+      `${event.title} ${event.detail} ${event.entityLabel} ${event.actor}`.toLowerCase().includes(query),
     );
   }
 

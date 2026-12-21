@@ -1,5 +1,6 @@
 import { fail, numeric, ok, readBody, text } from "@/lib/api";
-import { logActivity, updateStore } from "@/lib/store";
+import { logActivity } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 import { DEAL_STAGES, FOLLOWUP_STATUSES, LEAD_PRIORITIES, OWNERS, SENTIMENTS } from "@/lib/types";
 import type { DealStage, FollowUpStatus, LeadPriority, Sentiment } from "@/lib/types";
 
@@ -19,10 +20,13 @@ type PatchBody = {
 };
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const { id } = await context.params;
   const body = await readBody<PatchBody>(request);
 
-  const result = await updateStore((store) => {
+  const result = await ctx.update((store) => {
     const lead = store.leads.find((item) => item.id === id);
     if (!lead) return { ok: false as const, error: "Lead not found", status: 404 as const };
 
@@ -89,7 +93,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (changes.length) {
       logActivity(store, {
         kind: "crm_update",
-        actor: "You",
+        actor: ctx.actor ?? "You",
         title: `CRM updated: ${lead.company}`,
         detail: `${lead.name} — ${changes.join(" · ")}.`,
         entityType: "lead",
@@ -103,7 +107,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (sentStep !== null) {
       logActivity(store, {
         kind: "lead_followup",
-        actor: "You",
+        actor: ctx.actor ?? "You",
         title: `Follow-up step ${sentStep} sent to ${lead.name}`,
         detail: `Marked as sent; the account moved to ${lead.dealStage} with owner ${lead.owner}.`,
         entityType: "lead",

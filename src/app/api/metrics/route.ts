@@ -1,13 +1,15 @@
 import { effectiveMode } from "@/lib/ai/engine";
 import { ok } from "@/lib/api";
 import { computeMetrics } from "@/lib/metrics";
-import { getStore } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const store = await getStore();
+export async function GET(request: Request) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { store } = resolved.ctx;
   return ok({
     metrics: computeMetrics(store),
     mode: effectiveMode(store),

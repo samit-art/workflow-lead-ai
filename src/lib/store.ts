@@ -52,7 +52,7 @@ async function loadStore(): Promise<Store> {
   }
 
   try {
-    state.data = JSON.parse(raw) as Store;
+    state.data = normalizeStore(JSON.parse(raw) as Store);
     return state.data;
   } catch {
     // Keep the damaged document instead of silently discarding the user's workspace.
@@ -63,6 +63,11 @@ async function loadStore(): Promise<Store> {
     console.warn("[flowpilot] data/store.json could not be parsed; backed it up and re-seeded.");
     return seed;
   }
+}
+
+function normalizeStore(store: Store): Store {
+  if (!store.teams || typeof store.teams !== "object" || Array.isArray(store.teams)) store.teams = {};
+  return store;
 }
 
 export async function getStore(): Promise<Store> {
@@ -101,6 +106,7 @@ export async function resetStore(): Promise<Store> {
     store.tickets = seed.tickets;
     store.meetings = seed.meetings;
     store.activity = seed.activity;
+    store.teams ??= {};
     store.createdAt = seed.createdAt;
     return store;
   });
@@ -116,6 +122,7 @@ export async function startEmptyStore(): Promise<Store> {
     store.tickets = [];
     store.meetings = [];
     store.activity = [];
+    store.teams ??= {};
     store.createdAt = timestamp;
     return store;
   });

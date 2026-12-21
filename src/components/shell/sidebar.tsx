@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
+import { apiGet } from "@/lib/client";
+import { subscribeTeamSession } from "@/lib/team-client";
 import { COPILOT_HREF, NAV_ITEMS } from "./nav";
 
 type Counts = { leads: number; awaitingTriage: number; activity: number };
@@ -17,14 +19,13 @@ export function Sidebar() {
   const pathname = usePathname();
   const [counts, setCounts] = useState<Counts | null>(null);
   const [mode, setMode] = useState<"live" | "mock">("mock");
+  const [sessionTick, setSessionTick] = useState(0);
+
+  useEffect(() => subscribeTeamSession(() => setSessionTick((tick) => tick + 1)), []);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/status", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`status ${response.status}`);
-        return (await response.json()) as Status;
-      })
+    apiGet<Status>("/api/status")
       .then((data) => {
         if (!active) return;
         setMode(data.mode);
@@ -38,7 +39,7 @@ export function Sidebar() {
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [pathname, sessionTick]);
 
   const copilotActive = pathname.startsWith(COPILOT_HREF);
 

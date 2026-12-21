@@ -599,6 +599,7 @@ export function createSeedStore(): Store {
     tickets: seedTickets(),
     meetings: seedMeetings(),
     activity: seedActivity(),
+    teams: {},
     createdAt: timestamp,
     updatedAt: timestamp,
   };

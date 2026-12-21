@@ -1,14 +1,18 @@
 import { triageTicket } from "@/lib/ai/engine";
 import { fail, ok } from "@/lib/api";
-import { getStore, logActivity, updateStore } from "@/lib/store";
+import { logActivity } from "@/lib/store";
+import { resolveTeam } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const resolved = await resolveTeam(request);
+  if ("fail" in resolved) return resolved.fail;
+  const { ctx } = resolved;
   const { id } = await context.params;
 
-  const snapshot = await getStore();
+  const snapshot = ctx.store;
   const existing = snapshot.tickets.find((item) => item.id === id);
   if (!existing) return fail("Ticket not found", 404);
 
@@ -21,7 +25,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   });
 
   const triagedAt = new Date();
-  const result = await updateStore((store) => {
+  const result = await ctx.update((store) => {
     const ticket = store.tickets.find((item) => item.id === id);
     if (!ticket) return null;
 
@@ -38,7 +42,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
     logActivity(store, {
       kind: "ticket_triage",
-      actor: "AI",
+      actor: ctx.actor ?? "AI",
       title: `${outcome.data.priority} ${outcome.data.category.toLowerCase()} routed to ${outcome.data.queue}`,
       detail: `${ticket.fromName} (${ticket.org}) — ${outcome.data.sentiment}, ${Math.round(
         outcome.data.confidence * 100,
